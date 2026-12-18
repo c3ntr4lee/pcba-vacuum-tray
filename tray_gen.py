@@ -204,7 +204,7 @@ def risks_of(tr, P, zp, n):
     if old > per:
         r.append(("cao", f"Công thức cũ (thùng ÷ bước = {old} tray) cho chồng cao {(old - 1) * P + zp:.0f} mm, "
                          f"vượt thùng {(old - 1) * P + zp - box:.0f} mm. Đúng là {per} tray/thùng; "
-                         f"cần thùng cao ≥ {(old - 1) * P + zp:.0f} mm để giữ {old} tray. Excel Sheet3 cần sửa theo."))
+                         f"cần thùng cao ≥ {(old - 1) * P + zp:.0f} mm để giữ {old} tray. Excel Sheet3 đã sửa theo."))
     elif free >= 30:
         r.append(("tb", f"Thừa {free:.0f} mm chiều cao thùng (≈ {free / P:.1f} tray): cân nhắc thùng thấp hơn "
                         f"hoặc giảm chiều cao linh kiện cao nhất."))
