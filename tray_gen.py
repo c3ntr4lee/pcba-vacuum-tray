@@ -194,6 +194,30 @@ def check_stack(tr, boards, dep, posts, zp, P):
     return clear
 
 
+def risks_of(tr, P, zp, n):
+    """Trays per box counting the top tray's posts, headroom left, and per-tray risk notes."""
+    box = tr["box"]
+    per = int((box - zp) // P) + 1          # stack height = (per-1)*P + zp must fit under the lid
+    free = box - ((per - 1) * P + zp)
+    old = int(box // P)                      # old formula, ignored the top tray's posts
+    r = []
+    if old > per:
+        r.append(("cao", f"Công thức cũ (thùng ÷ bước = {old} tray) cho chồng cao {(old - 1) * P + zp:.0f} mm, "
+                         f"vượt thùng {(old - 1) * P + zp - box:.0f} mm. Đúng là {per} tray/thùng; "
+                         f"cần thùng cao ≥ {(old - 1) * P + zp:.0f} mm để giữ {old} tray. Excel Sheet3 cần sửa theo."))
+    elif free >= 30:
+        r.append(("tb", f"Thừa {free:.0f} mm chiều cao thùng (≈ {free / P:.1f} tray): cân nhắc thùng thấp hơn "
+                        f"hoặc giảm chiều cao linh kiện cao nhất."))
+    if free < 3:
+        r.append(("tb", f"Chồng {per} tray chỉ dư {free:.1f} mm tới nắp: tray lệch hoặc thùng móp là đè nắp."))
+    if zp >= 60:
+        r.append(("tb", f"Trụ chồng cao {zp:.0f} mm trên tấm {T} mm: đỉnh trụ dễ mỏng/móp khi hút; "
+                        f"nên thử tấm 2.0 mm hoặc thêm gân cho trụ."))
+    if n >= 18:
+        r.append(("thap", f"{n} vỉ nhỏ/tray, hốc chỉ hở {CLR} mm mỗi bên: kiểm dung sai cắt vỉ để vỉ không kẹt."))
+    return per, free, r
+
+
 def main():
     data = []
     for tr in TRAYS:
@@ -210,11 +234,12 @@ def main():
         clear = check_stack(tr, boards, dep, posts, zp, P)
         stl = OUT / f"tray_{tr['key']}.stl"
         write_stl(stl, V, F)
-        per_box = int(tr["box"] // P)
+        per_box, free, risks = risks_of(tr, P, zp, len(boards))
         print(f"{tr['key']}: {len(boards)} pcs, pitch {P} mm, clearance {clear:.1f} mm, "
               f"{per_box} trays/box, height {zp:.1f} mm, {len(F)} tris, {stl.stat().st_size // 1024} KB")
         data.append(dict(name=tr["name"], key=tr["key"], nx=tr["nx"], ny=tr["ny"], n=len(boards), H=tr["H"],
                          P=P, clear=round(clear, 1), box=tr["box"], perBox=per_box, height=round(zp, 1),
+                         free=round(free, 1), risks=risks,
                          xs=xs.round(3).tolist(), ys=ys.round(3).tolist(), z=Z.ravel().round(3).tolist(),
                          boards=[[round(v, 2) for v in b] for b in boards]))
     page = HTML.replace("__DATA__", json.dumps(dict(W=W, D=D, T=T, zl=Z_LEDGE, pcb=PCB, trays=data)))
@@ -225,19 +250,60 @@ def main():
 HTML = r"""<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>PCBA tray 3D</title>
 <style>
- body{margin:0;font:14px system-ui,sans-serif;background:#eef0f2;overflow:hidden}
- #ui{position:absolute;top:12px;left:12px;background:#fff;padding:10px 12px;border-radius:8px;box-shadow:0 1px 4px #0003;max-width:420px}
- #ui button{margin:0 4px 6px 0;padding:6px 10px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
- #ui button.on{background:#1d6b3a;color:#fff;border-color:#1d6b3a}
- #info{margin-top:6px;line-height:1.5}
- #hint{position:absolute;bottom:10px;left:12px;color:#555}
+ body{margin:0;font:13px system-ui,sans-serif;background:#e9edf1;color:#1f2933;overflow:hidden}
+ #ui{position:absolute;top:12px;left:12px;bottom:12px;width:370px;overflow:auto;background:#fffffff2;
+     padding:14px 16px;border-radius:12px;box-shadow:0 4px 18px #0002}
+ h1{font-size:16px;margin:0 0 10px}
+ h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7785;margin:12px 0 6px}
+ .grp button{margin:0 4px 5px 0;padding:5px 9px;border:1px solid #c9d1d9;border-radius:999px;background:#fff;cursor:pointer;font-size:12px}
+ .grp button:hover{border-color:#1d6b3a}
+ .grp button.on{background:#1d6b3a;color:#fff;border-color:#1d6b3a}
+ .seg{display:flex;border:1px solid #c9d1d9;border-radius:8px;overflow:hidden;margin:6px 0}
+ .seg label{flex:1;text-align:center;padding:6px 0;cursor:pointer}
+ .seg input{display:none}
+ .seg label:has(input:checked){background:#1d6b3a;color:#fff}
+ #stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+ .st{background:#f3f6f9;border-radius:8px;padding:7px 9px}
+ .st b{display:block;font-size:20px;color:#1d6b3a}
+ .st span{color:#6b7785;font-size:11px}
+ #info{line-height:1.55;color:#3e4c59}
+ ul{margin:4px 0;padding-left:18px;line-height:1.5}
+ li.cao::marker{color:#d64545} li.tb::marker{color:#e09b18} li.thap::marker{color:#3e8ed0}
+ details{margin-top:6px} summary{cursor:pointer;font-weight:600}
+ #hint{position:absolute;bottom:14px;right:16px;color:#52606d;background:#fff9;padding:4px 8px;border-radius:6px}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="ui"><div id="btns"></div>
+<div id="ui"><h1>Tray hút chân không PCBA</h1>
+ <div id="btns"></div>
+ <h2>Hiển thị</h2>
+ <div class="seg">
+  <label><input type="radio" name="mode" value="1" checked>1 tray</label>
+  <label><input type="radio" name="mode" value="2">Chồng 2 tray</label>
+  <label><input type="radio" name="mode" value="box">Đủ 1 thùng</label>
+ </div>
  <label><input type="checkbox" id="showB" checked> Hiện vỉ PCBA</label>
- <label style="margin-left:10px"><input type="checkbox" id="stack"> Chồng 2 tray (xoay 180°)</label>
- <div id="info"></div></div>
+ <h2 id="title"></h2>
+ <div id="stats"></div>
+ <div id="info"></div>
+ <h2>Rủi ro của tray này</h2>
+ <ul id="risk"></ul>
+ <details><summary>Rủi ro chung (mọi tray)</summary><ul>
+  <li class="cao">ESD: tấm phải là vật liệu dẫn/tán điện (điện trở bề mặt 10⁴–10⁹ Ω), đo kiểm từng lô.</li>
+  <li class="tb">Tấm 1.5 mm mỏng đi ở góc hốc sâu và đỉnh trụ; kiểm độ dày thực tế sau hút.</li>
+  <li class="tb">Chồng xoay 180° xen kẽ: đặt sai chiều là tray lồng vào nhau, đè linh kiện. Cần dấu chỉ chiều.</li>
+  <li class="tb">Kích thước vỉ/H linh kiện lấy từ bảng Excel; sai số đo làm hốc chật hoặc khe hở &lt; 20 mm.</li>
+  <li class="thap">Vỉ nằm tự do trong hốc: rung khi vận chuyển có thể cọ linh kiện vào thành hốc.</li>
+ </ul></details>
+ <details><summary>Đề xuất cải tiến</summary><ul>
+  <li>Dấu mũi tên/khía góc nổi trên mép tray để xếp đúng chiều xoay 180°.</li>
+  <li>Ô dán nhãn phẳng (mã vỉ, số lượng) ở mép tray.</li>
+  <li>Gân tăng cứng ở mặt đáy giữa các hàng hốc, giảm võng khi chồng nhiều tầng.</li>
+  <li>Góc thoát khuôn ≥ 5° và bo R ≥ 1.5 mm ở góc hốc để tấm ít mỏng, dễ lấy khỏi khuôn.</li>
+  <li>Chọn thùng theo chiều cao chồng thật (xem mục rủi ro từng tray) để không thừa/thiếu chỗ.</li>
+  <li>Làm 1 mẫu hút thử, chồng đủ 1 thùng, đo khe hở và độ dày trước khi đặt khuôn hàng loạt.</li>
+ </ul></details>
+</div>
 <div id="hint">Kéo chuột trái: xoay · chuột phải: di chuyển · lăn chuột: zoom</div>
 <script type="module">
 import * as THREE from 'three';
@@ -282,21 +348,45 @@ function trayGroup(d){
 let cur = 0;
 function show(){
   root.clear();
-  const d = DATA.trays[cur], a = trayGroup(d); root.add(a);
-  if(document.getElementById('stack').checked){
-    const b = trayGroup(d); b.rotation.z = Math.PI; b.position.set(W, D, d.P); root.add(b);
+  const d = DATA.trays[cur], mode = document.querySelector('input[name=mode]:checked').value;
+  const count = mode === 'box' ? d.perBox : +mode;
+  for(let i=0;i<count;i++){
+    const g = trayGroup(d);   // every second tray turned 180° so the posts land on the flange
+    if(i % 2){ g.rotation.z = Math.PI; g.position.set(W, D, i*d.P); } else g.position.z = i*d.P;
+    root.add(g);
   }
+  if(mode === 'box'){         // carton 500x450 x box height
+    const geo = new THREE.BoxGeometry(500, 450, d.box), col = d.free < 3 ? 0xe09b18 : 0x3e8ed0;
+    const f = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.07, depthWrite:false}));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:col}));
+    for(const o of [f, e]){ o.position.set(W/2, D/2, d.box/2); root.add(o); }
+  }
+  ctl.target.set(0, 0, mode === 'box' ? d.box/2 : 10);
   root.traverse(o => { if(o.name === 'boards') o.visible = document.getElementById('showB').checked; });
-  document.querySelectorAll('#btns button').forEach((x,i) => x.classList.toggle('on', i===cur));
+  document.querySelectorAll('#btns button').forEach(x => x.classList.toggle('on', +x.dataset.i === cur));
+  document.getElementById('title').textContent = d.name;
+  document.getElementById('stats').innerHTML = [
+    [d.n, `vỉ/tray (${d.nx}x${d.ny})`], [d.perBox, `tray/thùng H-${d.box}`],
+    [d.perBox*d.n, 'vỉ/thùng'], [d.P, 'mm bước chồng']
+  ].map(([v,t]) => `<div class="st"><b>${v}</b><span>${t}</span></div>`).join('');
   document.getElementById('info').innerHTML =
-    `<b>${d.name}</b> · ${d.nx}x${d.ny} = <b>${d.n} vỉ</b>/tray<br>` +
     `Tray ${W}x${D}, cao ${d.height} mm (tính cả trụ) · dày ${T} mm<br>` +
-    `Bước chồng ${d.P} mm (H ${d.H} + 28) · khe hở thật tới tray trên ${d.clear} mm<br>` +
-    `Thùng cao ${d.box} → <b>${d.perBox} tray</b> = ${d.perBox*d.n} vỉ/thùng`;
+    `Bước chồng = H ${d.H} + 28 · khe hở thật tới tray trên ${d.clear} mm<br>` +
+    `Chồng ${d.perBox} tray cao ${(d.box - d.free).toFixed(1)} mm · dư ${d.free} mm tới nắp thùng`;
+  document.getElementById('risk').innerHTML = d.risks.length
+    ? d.risks.map(([lv,t]) => `<li class="${lv}">${t}</li>`).join('')
+    : '<li class="thap">Không thấy rủi ro riêng; xem rủi ro chung bên dưới.</li>';
 }
-DATA.trays.forEach((d,i) => { const b = document.createElement('button'); b.textContent = d.name;
-  b.onclick = () => { cur = i; show(); }; document.getElementById('btns').appendChild(b); });
-document.getElementById('showB').onchange = show; document.getElementById('stack').onchange = show;
+const btns = document.getElementById('btns');
+for(const box of [...new Set(DATA.trays.map(d => d.box))].sort((a,b) => b-a)){
+  btns.insertAdjacentHTML('beforeend', `<h2>Thùng H-${box}</h2>`);
+  const grp = document.createElement('div'); grp.className = 'grp'; btns.appendChild(grp);
+  DATA.trays.forEach((d,i) => { if(d.box !== box) return;
+    const b = document.createElement('button'); b.textContent = d.name; b.dataset.i = i;
+    b.onclick = () => { cur = i; show(); }; grp.appendChild(b); });
+}
+document.getElementById('showB').onchange = show;
+document.querySelectorAll('input[name=mode]').forEach(x => x.onchange = show);
 show();
 addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); });
