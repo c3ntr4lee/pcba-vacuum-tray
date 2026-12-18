@@ -38,6 +38,14 @@ TRAYS = [
     dict(key="main", name="Main", bw=120, bl=152, H=15, nx=3, ny=2, gap=25, rot=False, box=220),
     dict(key="aivi", name="AIVI, Audio/Main", bw=133, bl=190, H=18, nx=2, ny=2, gap=25, rot=True, box=220),
     dict(key="ccs", name="CCS Access Key", bw=23, bl=57, H=3.5, nx=10, ny=4, gap=20, rot=False, box=180),
+    dict(key="info35", name="GM Info3.5 (TUNER)", bw=151.1, bl=172.4, H=50, nx=2, ny=2, gap=25, rot=True, box=220),
+    dict(key="byom2", name="GM Byom2+", bw=157, bl=173, H=14, nx=2, ny=2, gap=25, rot=True, box=220),
+    dict(key="toyota", name="Toyota", bw=88.3, bl=125.2, H=18, nx=3, ny=3, gap=25, rot=True, box=220),
+    dict(key="vim", name="GM VIM", bw=102.3, bl=130, H=25, nx=3, ny=2, gap=25, rot=False, box=220),
+    dict(key="honda", name="Honda", bw=128.5, bl=118.1, H=20, nx=3, ny=2, gap=25, rot=True, box=220),
+    dict(key="front", name="GM Info3 & 3.5 Front", bw=64, bl=140, H=18, nx=5, ny=2, gap=25, rot=False, box=180),
+    dict(key="ccm", name="GM CCM", bw=50, bl=95, H=28, nx=6, ny=3, gap=21, rot=False, box=180),
+    dict(key="gen12", name="GM Gen 12", bw=121.2, bl=176, H=14, nx=2, ny=2, gap=25, rot=True, box=200),
 ]
 
 
@@ -67,11 +75,14 @@ def depressions(boards):
     return dep
 
 
-def post_rects():
+def post_rects(zp):
+    # tall posts flare out by (zp-Z_TOP)/K at the base: shift inward so they clear the edge skirt
+    x0 = max(POST_X[0], (Z_TOP - T) / K + (zp - Z_TOP) / K + 0.5)
+    x1 = x0 + POST_X[1] - POST_X[0]
     out = []
     for y in POST_Y:
-        for x0, x1 in (POST_X, (W - POST_X[1], W - POST_X[0])):
-            out.append((x0, y - POST_LEN / 2, x1, y + POST_LEN / 2))
+        for a, b in ((x0, x1), (W - x1, W - x0)):
+            out.append((a, y - POST_LEN / 2, b, y + POST_LEN / 2))
     return out
 
 
@@ -184,7 +195,7 @@ def main():
         P = tr["H"] + STACK_ADD
         zp = Z_TOP + P - T            # post top = underside of the upper tray flange
         boards = boards_of(tr)
-        dep, posts = depressions(boards), post_rects()
+        dep, posts = depressions(boards), post_rects(zp)
         xs, ys = grid_lines(dep, posts, zp)
         X, Y = np.meshgrid(xs, ys, indexing="ij")
         Z = height(X, Y, dep, posts, zp)
