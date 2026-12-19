@@ -264,11 +264,12 @@ def main():
 
 
 HTML = r"""<!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><title>PCBA tray 3D</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PCBA tray 3D</title>
 <style>
- body{margin:0;font:13px system-ui,sans-serif;background:#e9edf1;color:#1f2933;overflow:hidden}
- #ui{position:absolute;top:12px;left:12px;bottom:12px;width:370px;overflow:auto;background:#fffffff2;
-     padding:14px 16px;border-radius:12px;box-shadow:0 4px 18px #0002}
+ body{margin:0;font:13px system-ui,sans-serif;background:#e9edf1;color:#1f2933;overflow:hidden;display:flex;height:100vh;height:100dvh}
+ #ui{flex:none;width:370px;box-sizing:border-box;overflow:auto;background:#fff;padding:14px 16px;box-shadow:0 0 18px #0002}
+ #view{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+ #view canvas{display:block}
  h1{font-size:16px;margin:0 0 10px}
  h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7785;margin:12px 0 6px}
  .grp button{margin:0 4px 5px 0;padding:5px 9px;border:1px solid #c9d1d9;border-radius:999px;background:#fff;cursor:pointer;font-size:12px}
@@ -287,11 +288,13 @@ HTML = r"""<!DOCTYPE html>
  li.cao::marker{color:#d64545} li.tb::marker{color:#e09b18} li.thap::marker{color:#3e8ed0}
  details{margin-top:6px} summary{cursor:pointer;font-weight:600}
  #hint{position:absolute;bottom:14px;right:16px;color:#52606d;background:#fff9;padding:4px 8px;border-radius:6px}
+ @media (max-width:950px){#ui{width:290px}}
+ @media (max-width:700px) and (orientation:portrait){body{flex-direction:column-reverse} #ui{width:auto;height:50%}}
+ @media (pointer:coarse){#hint{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="ui"><h1>Tray hút chân không PCBA</h1>
- <div id="btns"></div>
  <h2>Hiển thị</h2>
  <div class="seg">
   <label><input type="radio" name="mode" value="1" checked>1 tray</label>
@@ -299,6 +302,7 @@ HTML = r"""<!DOCTYPE html>
   <label><input type="radio" name="mode" value="box">Đủ 1 thùng</label>
  </div>
  <label><input type="checkbox" id="showB" checked> Hiện vỉ PCBA</label>
+ <div id="btns"></div>
  <h2 id="title"></h2>
  <div id="stats"></div>
  <div id="info"></div>
@@ -320,17 +324,17 @@ HTML = r"""<!DOCTYPE html>
   <li>Làm 1 mẫu hút thử, chồng đủ 1 thùng, đo khe hở và độ dày trước khi đặt khuôn hàng loạt.</li>
  </ul></details>
 </div>
-<div id="hint">Kéo chuột trái: xoay · chuột phải: di chuyển · lăn chuột: zoom</div>
+<div id="view"><div id="hint">Kéo chuột trái: xoay · chuột phải: di chuyển · lăn chuột: zoom</div></div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const DATA = __DATA__;
 const {W, D, T, zl, pcb} = DATA;
 const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
+renderer.setPixelRatio(devicePixelRatio);
+const view = document.getElementById('view'); view.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f2);
-const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 1, 5000);
+const cam = new THREE.PerspectiveCamera(40, 1, 1, 5000);
 cam.up.set(0,0,1); cam.position.set(-150,-520,420);
 const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.set(0,0,10);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.6));
@@ -361,7 +365,19 @@ function trayGroup(d){
   }
   g.add(bg); return g;
 }
-let cur = 0;
+let cur = 0, size;             // size = [x, y, z] of what is shown, mm
+function fit(){                // keep the viewing angle, back off until all 8 corners are in frame
+  const dir = cam.position.clone().sub(ctl.target).normalize();
+  const right = new THREE.Vector3(0,0,1).cross(dir).normalize(), up = dir.clone().cross(right);
+  const tv = Math.tan(cam.fov*Math.PI/360), th = tv*cam.aspect;
+  let dist = 0;
+  for(const x of [-.5,.5]) for(const y of [-.5,.5]) for(const z of [-.5,.5]){
+    const v = new THREE.Vector3(x*size[0], y*size[1], z*size[2]);
+    dist = Math.max(dist, v.dot(dir) + Math.max(Math.abs(v.dot(right))/th, Math.abs(v.dot(up))/tv));
+  }
+  ctl.target.set(0, 0, size[2]/2);
+  cam.position.copy(ctl.target).addScaledVector(dir, dist*1.06);
+}
 function show(){
   root.clear();
   const d = DATA.trays[cur], mode = document.querySelector('input[name=mode]:checked').value;
@@ -377,7 +393,7 @@ function show(){
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:col}));
     for(const o of [f, e]){ o.position.set(W/2, D/2, d.box/2); root.add(o); }
   }
-  ctl.target.set(0, 0, mode === 'box' ? d.box/2 : 10);
+  size = mode === 'box' ? [500, 450, d.box] : [W, D, (count-1)*d.P + d.height];
   root.traverse(o => { if(o.name === 'boards') o.visible = document.getElementById('showB').checked; });
   document.querySelectorAll('#btns button').forEach(x => x.classList.toggle('on', +x.dataset.i === cur));
   document.getElementById('title').textContent = d.name;
@@ -399,12 +415,15 @@ for(const box of [...new Set(DATA.trays.map(d => d.box))].sort((a,b) => b-a)){
   const grp = document.createElement('div'); grp.className = 'grp'; btns.appendChild(grp);
   DATA.trays.forEach((d,i) => { if(d.box !== box) return;
     const b = document.createElement('button'); b.textContent = d.name; b.dataset.i = i;
-    b.onclick = () => { cur = i; show(); }; grp.appendChild(b); });
+    b.onclick = () => { cur = i; show(); fit(); }; grp.appendChild(b); });
 }
 document.getElementById('showB').onchange = show;
-document.querySelectorAll('input[name=mode]').forEach(x => x.onchange = show);
+document.querySelectorAll('input[name=mode]').forEach(x => x.onchange = () => { show(); fit(); });
 show();
-addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+new ResizeObserver(() => {     // also fires once at start
+  const w = view.clientWidth, h = view.clientHeight; if(!w || !h) return;
+  cam.aspect = w/h; cam.updateProjectionMatrix(); renderer.setSize(w, h); fit();
+}).observe(view);
 renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); });
 </script></body></html>
 """
