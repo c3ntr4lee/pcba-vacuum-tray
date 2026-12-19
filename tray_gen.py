@@ -51,6 +51,22 @@ TRAYS = [
     dict(key="vim200", name="GM VIM (H-200)", bw=102.3, bl=130, H=25, nx=3, ny=2, gap=25, rot=False, box=200),
     dict(key="honda200", name="Honda (H-200)", bw=128.5, bl=118.1, H=20, nx=3, ny=2, gap=25, rot=True, box=200),
     dict(key="gen12", name="GM Gen 12", bw=121.2, bl=176, H=14, nx=2, ny=2, gap=25, rot=True, box=200),
+    dict(key="p992cid", name="Porsche 992 CID", bw=85, bl=200, H=35, nx=4, ny=1, gap=21, rot=False, box=180),
+    dict(key="pdx2cid", name="Porsche Dx2.0 CID", bw=160, bl=192, H=25, nx=2, ny=2, gap=20, rot=True, box=180),
+    dict(key="pdx2pid", name="Porsche Dx2.0 PID", bw=73, bl=192, H=25, nx=2, ny=3, gap=25, rot=True, box=180),
+    dict(key="pe3cid", name="Porsche E3PA CID", bw=79, bl=192, H=25, nx=2, ny=3, gap=25, rot=True, box=180),
+    dict(key="pe3main", name="Porsche E3PA cluster Main", bw=100, bl=276, H=30, nx=3, ny=1, gap=25, rot=False, box=180),
+    dict(key="pg3pid", name="Porsche G3 Dual DID PID", bw=87, bl=251, H=25, nx=4, ny=1, gap=20, rot=False, box=180),
+    dict(key="pj1cid", name="Porsche J1 Dual PPR CID", bw=85, bl=200, H=30, nx=2, ny=3, gap=21, rot=True, box=180),
+    dict(key="pj1pid", name="Porsche J1 Dual PPR PID", bw=85, bl=233, H=30, nx=4, ny=1, gap=21, rot=False, box=180),
+    dict(key="pj1sub", name="Porsche J1 PA Cluster Sub (H-180)", bw=15, bl=74, H=7, nx=4, ny=10, gap=21, rot=True, box=180),
+    dict(key="pj1main", name="Porsche J1 PA Cluster Main", bw=99, bl=285, H=30, nx=3, ny=1, gap=25, rot=False, box=180),
+    dict(key="pb34cid", name="Porsche Bentley B34 CID", bw=93, bl=200, H=25, nx=2, ny=3, gap=23, rot=True, box=252),
+    dict(key="pe3dpid", name="Porsche E3PA Dual PID", bw=85, bl=233, H=25, nx=4, ny=1, gap=22, rot=False, box=252),
+    dict(key="pj1sub120", name="Porsche J1 PA Cluster Sub (H-120)", bw=15, bl=74, H=5, nx=4, ny=10, gap=21, rot=True, box=120),
+    dict(key="pdx2key", name="Porsche Dx2.0 Key ALS", bw=12, bl=45, H=9, nx=6, ny=11, gap=20, rot=True, box=115),
+    dict(key="pe3dkey", name="Porsche E3PA Dual Key PID", bw=18, bl=29, H=10, nx=9, ny=9, gap=20, rot=True, box=120),
+    dict(key="pg3key", name="Porsche G3 Dual DID Key PID", bw=17, bl=28, H=10, nx=9, ny=9, gap=22, rot=True, box=120),
 ]
 
 
@@ -204,7 +220,7 @@ def risks_of(tr, P, zp, n):
     if old > per:
         r.append(("cao", f"Công thức cũ (thùng ÷ bước = {old} tray) cho chồng cao {(old - 1) * P + zp:.0f} mm, "
                          f"vượt thùng {(old - 1) * P + zp - box:.0f} mm. Đúng là {per} tray/thùng; "
-                         f"cần thùng cao ≥ {(old - 1) * P + zp:.0f} mm để giữ {old} tray. Excel Sheet3 đã sửa theo."))
+                         f"cần thùng cao ≥ {(old - 1) * P + zp:.0f} mm để giữ {old} tray."))
     elif free >= 30:
         r.append(("tb", f"Thừa {free:.0f} mm chiều cao thùng (≈ {free / P:.1f} tray): cân nhắc thùng thấp hơn "
                         f"hoặc giảm chiều cao linh kiện cao nhất."))
