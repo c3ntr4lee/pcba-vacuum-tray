@@ -34,36 +34,37 @@ POST_X = (7.5, 19.5)       # post top, left margin (mirrored right)
 POST_LEN = 30.0
 POST_Y = (40.0, 220.0)     # turned 180 deg they sit at y=340/160 -> no nesting
 
+# name = brand + board; "(H-box)" is added from box, the first word groups the list
 TRAYS = [
-    dict(key="main", name="Main", bw=120, bl=152, H=15, nx=3, ny=2, gap=25, rot=False, box=220),
-    dict(key="aivi", name="AIVI, Audio/Main", bw=133, bl=190, H=18, nx=2, ny=2, gap=25, rot=True, box=220),
-    dict(key="ccs", name="CCS Access Key", bw=23, bl=57, H=3.5, nx=10, ny=4, gap=20, rot=False, box=180),
+    dict(key="main", name="Renault Main", bw=120, bl=152, H=15, nx=3, ny=2, gap=25, rot=False, box=220),
+    dict(key="aivi", name="Renault AIVI, Audio/Main", bw=133, bl=190, H=18, nx=2, ny=2, gap=25, rot=True, box=220),
+    dict(key="ccs", name="Renault CCS Access Key", bw=23, bl=57, H=3.5, nx=10, ny=4, gap=20, rot=False, box=180),
     dict(key="info35", name="GM Info3.5 có TUNER", bw=151.1, bl=172.4, H=50, nx=2, ny=2, gap=25, rot=True, box=220),
-    dict(key="info35nt", name="GM Info3.5 ko TUNER", bw=151.1, bl=172.4, H=30, nx=2, ny=2, gap=25, rot=True, box=220),
+    dict(key="info35nt", name="GM Info3.5 không TUNER", bw=151.1, bl=172.4, H=30, nx=2, ny=2, gap=25, rot=True, box=220),
     dict(key="byom2", name="GM Byom2+", bw=157, bl=173, H=14, nx=2, ny=2, gap=25, rot=True, box=220),
-    dict(key="toyota", name="Toyota (H-220)", bw=88.3, bl=125.2, H=18, nx=3, ny=3, gap=25, rot=True, box=220),
-    dict(key="vim", name="GM Gen11 VIM (H-220)", bw=102.3, bl=130, H=25, nx=3, ny=2, gap=25, rot=False, box=220),
-    dict(key="honda", name="Honda (H-220)", bw=128.5, bl=118.1, H=20, nx=3, ny=2, gap=25, rot=True, box=220),
-    dict(key="toyota180", name="Toyota (H-180)", bw=88.3, bl=125.2, H=18, nx=3, ny=3, gap=25, rot=True, box=180),
+    dict(key="toyota", name="Toyota", bw=88.3, bl=125.2, H=18, nx=3, ny=3, gap=25, rot=True, box=220),
+    dict(key="vim", name="GM Gen11 VIM", bw=102.3, bl=130, H=25, nx=3, ny=2, gap=25, rot=False, box=220),
+    dict(key="honda", name="Honda", bw=128.5, bl=118.1, H=20, nx=3, ny=2, gap=25, rot=True, box=220),
+    dict(key="toyota180", name="Toyota", bw=88.3, bl=125.2, H=18, nx=3, ny=3, gap=25, rot=True, box=180),
     dict(key="front", name="GM Info3 & 3.5 Front", bw=64, bl=140, H=18, nx=5, ny=2, gap=25, rot=False, box=180),
-    dict(key="ccm", name="Gen11-CCM CCM", bw=50, bl=95, H=28, nx=6, ny=3, gap=21, rot=False, box=180),
-    dict(key="ccm2", name="GM_Gen11 CCM", bw=50, bl=95, H=28, nx=6, ny=3, gap=21, rot=False, box=180),
-    dict(key="vim200", name="GM VIM (H-200)", bw=102.3, bl=130, H=25, nx=3, ny=2, gap=25, rot=False, box=200),
-    dict(key="honda200", name="Honda (H-200)", bw=128.5, bl=118.1, H=20, nx=3, ny=2, gap=25, rot=True, box=200),
+    dict(key="ccm", name="GM Gen11-CCM CCM", bw=50, bl=95, H=28, nx=6, ny=3, gap=21, rot=False, box=180),
+    dict(key="ccm2", name="GM Gen11 CCM", bw=50, bl=95, H=28, nx=6, ny=3, gap=21, rot=False, box=180),
+    dict(key="vim200", name="GM VIM", bw=102.3, bl=130, H=25, nx=3, ny=2, gap=25, rot=False, box=200),
+    dict(key="honda200", name="Honda", bw=128.5, bl=118.1, H=20, nx=3, ny=2, gap=25, rot=True, box=200),
     dict(key="gen12", name="GM Gen 12", bw=121.2, bl=176, H=14, nx=2, ny=2, gap=25, rot=True, box=200),
     dict(key="p992cid", name="Porsche 992 CID", bw=85, bl=200, H=35, nx=4, ny=1, gap=21, rot=False, box=180),
     dict(key="pdx2cid", name="Porsche Dx2.0 CID", bw=160, bl=192, H=25, nx=2, ny=2, gap=20, rot=True, box=180),
     dict(key="pdx2pid", name="Porsche Dx2.0 PID", bw=73, bl=192, H=25, nx=2, ny=3, gap=25, rot=True, box=180),
     dict(key="pe3cid", name="Porsche E3PA CID", bw=79, bl=192, H=25, nx=2, ny=3, gap=25, rot=True, box=180),
-    dict(key="pe3main", name="Porsche E3PA cluster Main", bw=100, bl=276, H=30, nx=3, ny=1, gap=25, rot=False, box=190),
+    dict(key="pe3main", name="Porsche E3PA Cluster Main", bw=100, bl=276, H=30, nx=3, ny=1, gap=25, rot=False, box=190),
     dict(key="pg3pid", name="Porsche G3 Dual DID PID", bw=87, bl=251, H=25, nx=4, ny=1, gap=20, rot=False, box=180),
     dict(key="pj1cid", name="Porsche J1 Dual PPR CID", bw=85, bl=200, H=30, nx=2, ny=3, gap=21, rot=True, box=180),
     dict(key="pj1pid", name="Porsche J1 Dual PPR PID", bw=85, bl=233, H=30, nx=4, ny=1, gap=21, rot=False, box=180),
-    dict(key="pj1sub", name="Porsche J1 PA Cluster Sub (H-180)", bw=15, bl=74, H=7, nx=4, ny=10, gap=21, rot=True, box=180),
+    dict(key="pj1sub", name="Porsche J1 PA Cluster Sub", bw=15, bl=74, H=7, nx=4, ny=10, gap=21, rot=True, box=180),
     dict(key="pj1main", name="Porsche J1 PA Cluster Main", bw=99, bl=285, H=30, nx=3, ny=1, gap=25, rot=False, box=190),
     dict(key="pb34cid", name="Porsche Bentley B34 CID", bw=93, bl=200, H=25, nx=2, ny=3, gap=23, rot=True, box=252),
     dict(key="pe3dpid", name="Porsche E3PA Dual PID", bw=85, bl=233, H=25, nx=4, ny=1, gap=22, rot=False, box=252),
-    dict(key="pj1sub120", name="Porsche J1 PA Cluster Sub (H-120)", bw=15, bl=74, H=5, nx=4, ny=10, gap=21, rot=True, box=120),
+    dict(key="pj1sub120", name="Porsche J1 PA Cluster Sub", bw=15, bl=74, H=5, nx=4, ny=10, gap=21, rot=True, box=120),
     dict(key="pdx2key", name="Porsche Dx2.0 Key ALS", bw=12, bl=45, H=9, nx=6, ny=11, gap=20, rot=True, box=115),
     dict(key="pe3dkey", name="Porsche E3PA Dual Key PID", bw=18, bl=29, H=10, nx=9, ny=9, gap=20, rot=True, box=120),
     dict(key="pg3key", name="Porsche G3 Dual DID Key PID", bw=17, bl=28, H=10, nx=9, ny=9, gap=22, rot=True, box=120),
@@ -253,7 +254,7 @@ def main():
         per_box, free, risks = risks_of(tr, P, zp, len(boards))
         print(f"{tr['key']}: {len(boards)} pcs, pitch {P} mm, clearance {clear:.1f} mm, "
               f"{per_box} trays/box, height {zp:.1f} mm, {len(F)} tris, {stl.stat().st_size // 1024} KB")
-        data.append(dict(name=tr["name"], key=tr["key"], nx=tr["nx"], ny=tr["ny"], n=len(boards), H=tr["H"],
+        data.append(dict(name=f"{tr['name']} (H-{tr['box']})", key=tr["key"], nx=tr["nx"], ny=tr["ny"], n=len(boards), H=tr["H"],
                          P=P, clear=round(clear, 1), box=tr["box"], perBox=per_box, height=round(zp, 1),
                          free=round(free, 1), risks=risks,
                          xs=xs.round(3).tolist(), ys=ys.round(3).tolist(), z=Z.ravel().round(3).tolist(),
@@ -474,13 +475,12 @@ if(NOTES_URL){
   $('noteBox').hidden = false;
   callNotes().then(() => showNote(), () => { $('noteMsg').textContent = 'Không tải được ghi chú, hãy tải lại trang.'; });
 }
-const brand = d => ['main','aivi','ccs'].includes(d.key) ? 'Renault' : d.name.startsWith('Gen11') ? 'GM'
-  : d.name.match(/^(Porsche|GM|Toyota|Honda)/)?.[0] ?? 'Khác';   // names carry the brand except these
+const brand = d => d.name.split(' ')[0];
 for(const br of new Set(DATA.trays.map(brand))){
   const g = document.createElement('div'), h = document.createElement('h2'); h.textContent = br; g.append(h);
   DATA.trays.forEach((d,i) => {
     if(brand(d) !== br) return;
-    const b = document.createElement('button'); b.value = i; b.textContent = d.name;
+    const b = document.createElement('button'); b.value = i; b.textContent = d.name.replace('(H-', '(H\u2011');   // no line break inside (H-220)
     b.onclick = () => { cur = i; show(); fit(); }; g.append(b);
   });
   $('list').append(g);
