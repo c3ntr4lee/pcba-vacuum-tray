@@ -4,10 +4,10 @@
  body{margin:0;font:13px system-ui,sans-serif;background:#e9edf1;color:#1f2933;overflow:hidden;display:flex;height:100vh;height:100dvh}
  #ui{flex:none;width:370px;box-sizing:border-box;overflow:auto;background:#fff;padding:0 16px 14px;box-shadow:0 0 18px #0002}
  #bar{position:sticky;top:0;z-index:1;background:#fff;padding:12px 0 8px;border-bottom:1px solid #e4e8ec}
- .nav{display:flex;gap:6px;margin-bottom:6px}
- .nav button,.nav select{height:38px;border:1px solid #c9d1d9;border-radius:8px;background:#fff;font-size:14px;color:inherit}
- .nav button{width:42px;flex:none;cursor:pointer}
- .nav select{flex:1;min-width:0;padding:0 8px;font-weight:600}
+ #list{flex:none;width:176px;box-sizing:border-box;overflow:auto;background:#f7f9fb;border-right:1px solid #e4e8ec;padding:0 8px 10px}
+ #list button{display:block;width:100%;min-height:30px;padding:5px 8px;border:0;border-radius:6px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+ #list button:hover{background:#e4e8ec}
+ #list button[aria-current=true]{background:#1d6b3a;color:#fff;font-weight:600}
  #home{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:#fffd;box-shadow:0 1px 4px #0003;font-size:20px;cursor:pointer}
  #view{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
  #view canvas{display:block}
@@ -33,20 +33,19 @@
  .save button:disabled{background:#c9d1d9;color:#52606d;cursor:default}
  #noteMsg{min-height:18px;margin-top:4px;color:#52606d;font-size:12px}
  #hint{position:absolute;bottom:14px;right:16px;color:#52606d;background:#fff9;padding:4px 8px;border-radius:6px}
- @media (max-width:950px){#ui{width:290px}}
- @media (max-width:700px) and (orientation:portrait){body{flex-direction:column-reverse} #ui{width:auto;height:40%}}
- @media (pointer:coarse){.nav button,.nav select{height:44px} .seg label{padding:11px 0} #bar>label{min-height:40px} #showB{width:20px;height:20px}
+ @media (max-width:950px){#ui{width:290px} #list{width:140px}}
+ @media (max-width:700px) and (orientation:portrait){body{flex-direction:column} #view{order:-1} #ui{width:auto;height:calc(40% - 58px)}
+  #list{display:flex;width:auto;height:58px;padding:0 10px;border:0;border-top:1px solid #e4e8ec}
+  #list div{display:flex;align-items:center;gap:6px;margin-right:12px} #list h2{margin:0;white-space:nowrap}
+  #list button{width:auto;white-space:nowrap;padding:5px 12px;background:#fff;border:1px solid #c9d1d9}}
+ @media (pointer:coarse){#list button{min-height:44px} .seg label{padding:11px 0} #bar>label{min-height:40px} #showB{width:20px;height:20px}
   .save button{min-height:44px} #noteBox textarea,#noteBox input{font-size:16px}
   #hint{top:14px;bottom:auto;left:10px;right:auto;font-size:11px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
+<nav id="list" aria-label="Chọn vỉ"></nav>
 <div id="ui"><div id="bar"><h1>Tray hút chân không PCBA</h1>
- <div class="nav">
-  <button id="prev" aria-label="Vỉ trước">◀</button>
-  <select id="pick" aria-label="Chọn vỉ"></select>
-  <button id="next" aria-label="Vỉ sau">▶</button>
- </div>
  <div class="seg">
   <label><input type="radio" name="mode" value="1" checked>1 tray</label>
   <label><input type="radio" name="mode" value="2">Chồng 2 tray</label>
@@ -60,7 +59,7 @@
  <h2>Rủi ro của tray này</h2>
  <ul id="risk"></ul>
  <div id="noteBox" hidden>
-  <h2>Ghi chú rủi ro (ai cũng sửa được)</h2>
+  <h2>Ghi chú rủi ro</h2>
   <textarea id="note" maxlength="2000" aria-label="Ghi chú rủi ro" placeholder="Ghi rủi ro bạn thấy ở tray này…" disabled></textarea>
   <div class="save"><input id="who" maxlength="60" aria-label="Tên người ghi" placeholder="Tên (không bắt buộc)"><button id="save" disabled>Lưu</button></div>
   <div id="noteMsg" role="status">Đang tải ghi chú…</div>
@@ -153,7 +152,10 @@ function show(){
   }
   size = mode === 'box' ? [500, 450, d.box] : [W, D, (count-1)*d.P + d.height];
   root.traverse(o => { if(o.name === 'boards') o.visible = document.getElementById('showB').checked; });
-  pick.value = cur;
+  for(const b of document.querySelectorAll('#list button')){
+    const on = +b.value === cur; b.setAttribute('aria-current', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'center'});
+  }
   history.replaceState(null, '', '#' + encodeURIComponent(d.key));   // link opens this board
   document.getElementById('title').textContent = d.name;
   document.getElementById('stats').innerHTML = [
@@ -207,16 +209,17 @@ if(NOTES_URL){
   $('noteBox').hidden = false;
   callNotes().then(() => showNote(), () => { $('noteMsg').textContent = 'Không tải được ghi chú, hãy tải lại trang.'; });
 }
-const pick = document.getElementById('pick');
-for(const box of [...new Set(DATA.trays.map(d => d.box))].sort((a,b) => b-a)){
-  const og = document.createElement('optgroup'); og.label = `Thùng H-${box}`; pick.appendChild(og);
-  DATA.trays.forEach((d,i) => { if(d.box === box) og.appendChild(new Option(d.name, i)); });
+const brand = d => ['main','aivi','ccs'].includes(d.key) ? 'Renault' : d.name.startsWith('Gen11') ? 'GM'
+  : d.name.match(/^(Porsche|GM|Toyota|Honda)/)?.[0] ?? 'Khác';   // names carry the brand except these
+for(const br of new Set(DATA.trays.map(brand))){
+  const g = document.createElement('div'), h = document.createElement('h2'); h.textContent = br; g.append(h);
+  DATA.trays.forEach((d,i) => {
+    if(brand(d) !== br) return;
+    const b = document.createElement('button'); b.value = i; b.textContent = d.name;
+    b.onclick = () => { cur = i; show(); fit(); }; g.append(b);
+  });
+  $('list').append(g);
 }
-const go = i => { cur = i; show(); fit(); };
-pick.onchange = () => go(+pick.value);
-const step = s => go(+pick.options[(pick.selectedIndex + s + pick.options.length) % pick.options.length].value);
-document.getElementById('prev').onclick = () => step(-1);
-document.getElementById('next').onclick = () => step(1);
 document.getElementById('home').onclick = () => { ctl.target.set(0,0,10); cam.position.set(-150,-520,420); fit(); };
 if(matchMedia('(pointer:coarse)').matches) document.getElementById('hint').textContent = '1 ngón: xoay · 2 ngón: zoom, di chuyển';
 const h = DATA.trays.findIndex(d => d.key === decodeURIComponent(location.hash.slice(1)));
