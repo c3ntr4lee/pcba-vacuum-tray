@@ -26,10 +26,17 @@
  ul{margin:4px 0;padding-left:18px;line-height:1.5}
  li.cao::marker{color:#d64545} li.tb::marker{color:#e09b18} li.thap::marker{color:#3e8ed0}
  details{margin-top:6px} summary{cursor:pointer;font-weight:600}
+ #noteBox textarea,#noteBox input{width:100%;box-sizing:border-box;border:1px solid #c9d1d9;border-radius:8px;padding:8px;font:inherit;color:inherit}
+ #noteBox textarea{min-height:84px;resize:vertical}
+ .save{display:flex;gap:6px;margin-top:6px}
+ .save button{flex:none;min-height:38px;padding:0 18px;border:0;border-radius:8px;background:#1d6b3a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+ .save button:disabled{background:#c9d1d9;color:#52606d;cursor:default}
+ #noteMsg{min-height:18px;margin-top:4px;color:#52606d;font-size:12px}
  #hint{position:absolute;bottom:14px;right:16px;color:#52606d;background:#fff9;padding:4px 8px;border-radius:6px}
  @media (max-width:950px){#ui{width:290px}}
  @media (max-width:700px) and (orientation:portrait){body{flex-direction:column-reverse} #ui{width:auto;height:40%}}
  @media (pointer:coarse){.nav button,.nav select{height:44px} .seg label{padding:11px 0} #bar>label{min-height:40px} #showB{width:20px;height:20px}
+  .save button{min-height:44px} #noteBox textarea,#noteBox input{font-size:16px}
   #hint{top:14px;bottom:auto;left:10px;right:auto;font-size:11px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -52,6 +59,12 @@
  <div id="info"></div>
  <h2>Rủi ro của tray này</h2>
  <ul id="risk"></ul>
+ <div id="noteBox" hidden>
+  <h2>Ghi chú rủi ro (ai cũng sửa được)</h2>
+  <textarea id="note" maxlength="2000" aria-label="Ghi chú rủi ro" placeholder="Ghi rủi ro bạn thấy ở tray này…" disabled></textarea>
+  <div class="save"><input id="who" maxlength="60" aria-label="Tên người ghi" placeholder="Tên (không bắt buộc)"><button id="save" disabled>Lưu</button></div>
+  <div id="noteMsg" role="status">Đang tải ghi chú…</div>
+ </div>
  <details><summary>Rủi ro chung (mọi tray)</summary><ul>
   <li class="cao">ESD: tấm phải là vật liệu dẫn/tán điện (điện trở bề mặt 10⁴–10⁹ Ω), đo kiểm từng lô.</li>
   <li class="tb">Tấm 1.5 mm mỏng đi ở góc hốc sâu và đỉnh trụ; kiểm độ dày thực tế sau hút.</li>
@@ -154,6 +167,45 @@ function show(){
   document.getElementById('risk').innerHTML = d.risks.length
     ? d.risks.map(([lv,t]) => `<li class="${lv}">${t}</li>`).join('')
     : '<li class="thap">Không thấy rủi ro riêng; xem rủi ro chung bên dưới.</li>';
+  showNote();
+}
+// Shared notes, stored by the Apps Script web app notes.gs. Empty URL = section hidden.
+const NOTES_URL = 'https://script.google.com/macros/s/AKfycbwxXRuavIhwrN06tuiAthaoYNRcBh33yzi5TYqxHue6ut8CqQbVGM21WeGzdOLnAlQr/exec';
+const $ = id => document.getElementById(id);
+let notes = null;                // null until loaded, so nobody overwrites a note they have not seen
+const drafts = {};               // unsaved text per board, kept when switching boards
+function showNote(msg){
+  if(!notes) return;
+  const key = DATA.trays[cur].key, n = notes[key], text = drafts[key] ?? n?.text ?? '';
+  if($('note').value !== text) $('note').value = text;
+  $('note').disabled = false;
+  $('save').disabled = !(key in drafts);
+  $('noteMsg').textContent = msg || (key in drafts ? 'Chưa lưu.'
+    : n ? `Lưu lúc ${new Date(n.time).toLocaleString('vi-VN')}${n.name ? ' · ' + n.name : ''}` : 'Chưa có ghi chú.');
+}
+async function callNotes(body){  // a plain string body avoids the CORS preflight Apps Script cannot answer
+  const r = await fetch(NOTES_URL, body && {method:'POST', body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status);
+  notes = await r.json();
+}
+$('note').oninput = () => {
+  const key = DATA.trays[cur].key, v = $('note').value;
+  if(v === (notes[key]?.text ?? '')) delete drafts[key]; else drafts[key] = v;
+  showNote();
+};
+$('save').onclick = async () => {
+  const key = DATA.trays[cur].key, text = drafts[key];
+  $('save').disabled = true; $('noteMsg').textContent = 'Đang lưu…';
+  try{
+    await callNotes({key, name:$('who').value.trim(), text});
+    if(drafts[key] === text) delete drafts[key];   // keep anything typed while saving
+    showNote();
+  }catch{ showNote('Chưa lưu được, kiểm tra mạng rồi bấm Lưu lại.'); }
+};
+addEventListener('beforeunload', e => { if(Object.keys(drafts).length) e.preventDefault(); });
+if(NOTES_URL){
+  $('noteBox').hidden = false;
+  callNotes().then(() => showNote(), () => { $('noteMsg').textContent = 'Không tải được ghi chú, hãy tải lại trang.'; });
 }
 const pick = document.getElementById('pick');
 for(const box of [...new Set(DATA.trays.map(d => d.box))].sort((a,b) => b-a)){
