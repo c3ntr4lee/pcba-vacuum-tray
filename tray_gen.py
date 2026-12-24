@@ -267,69 +267,79 @@ def main():
 HTML = r"""<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PCBA tray 3D</title>
 <style>
- body{margin:0;font:13px system-ui,sans-serif;background:#e9edf1;color:#1f2933;overflow:hidden;display:flex;height:100vh;height:100dvh}
- #ui{flex:none;width:370px;box-sizing:border-box;overflow:auto;background:#fff;padding:0 16px 14px;box-shadow:0 0 18px #0002}
- #bar{position:sticky;top:0;z-index:1;background:#fff;padding:12px 0 8px;border-bottom:1px solid #e4e8ec}
- #list{flex:none;width:176px;box-sizing:border-box;overflow:auto;background:#f7f9fb;border-right:1px solid #e4e8ec;padding:0 8px 10px}
- #list button{display:block;width:100%;min-height:30px;padding:5px 8px;border:0;border-radius:6px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
- #list button:hover{background:#e4e8ec}
- #list button[aria-current=true]{background:#1d6b3a;color:#fff;font-weight:600}
- #home{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:#fffd;box-shadow:0 1px 4px #0003;font-size:20px;cursor:pointer}
- #view{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+ :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--stage:light-dark(#f5f5f7,#0d0d0f);--text:light-dark(#0f1419,#fff);--sub:light-dark(#5c6670,#999);
+  --line:light-dark(#e6e9eb,#242424);--fill:light-dark(#eff1f3,#1c1c1e);--glass:light-dark(#ffffffc7,#1c1c1ec7);
+  --red:light-dark(#c8101d,#ff5a63);--amber:light-dark(#955800,#ffb340);--blue:light-dark(#0b63c1,#58a9ff)}
+ *{box-sizing:border-box}
+ body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;display:flex;height:100vh;height:100dvh}
+ button,input,textarea{font:inherit;color:inherit}
+ button,summary,.seg label{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s,color .2s,opacity .2s}
+ :focus-visible,.seg label:has(:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+ h1,h2,h3{margin:0;line-height:1.25}
+ h1{font-size:20px;font-weight:700;padding:16px 12px 4px}
+ h3{font-size:13px;font-weight:500;color:var(--sub)}
+ .box{color:var(--sub);font-weight:400;white-space:nowrap}
+ #list{flex:none;width:272px;overflow:auto;padding:0 8px 16px;border-right:1px solid var(--line);scrollbar-width:thin}
+ #list h3{padding:16px 12px 4px}
+ #list button{display:block;width:100%;min-height:40px;padding:9px 12px;border:0;border-radius:20px;background:none;text-align:left}
+ #list button:hover{background:var(--fill)}
+ #list button[aria-current=true]{background:var(--fill);font-weight:600}
+ #ui{flex:none;width:372px;overflow:auto;border-right:1px solid var(--line);scrollbar-width:thin}
+ #ui>*{padding:16px;border-bottom:1px solid var(--line)}
+ #title{position:sticky;top:0;z-index:1;font-size:20px;font-weight:700;padding:14px 16px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
+ #stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+ #stats b{display:block;font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+ #stats span{color:var(--sub);font-size:13px}
+ #info{margin:0;display:grid;grid-template-columns:auto auto;gap:10px 12px}
+ #info dt{color:var(--sub)} #info dd{margin:0;text-align:right;font-weight:500}
+ ul{margin:0;padding:0;list-style:none} h2.sec{font-size:17px;font-weight:700;margin-bottom:10px}
+ li+li{margin-top:12px}
+ li.cao::before,li.tb::before,li.thap::before{display:block;font-size:13px;font-weight:600}
+ li.cao::before{content:"Rủi ro cao";color:var(--red)} li.tb::before{content:"Cần chú ý";color:var(--amber)} li.thap::before{content:"Rủi ro thấp";color:var(--blue)}
+ .card{border:1px solid var(--line);border-radius:20px;padding:12px;transition:border-color .2s} .card:focus-within{border-color:var(--sub)}
+ .card textarea,.card input{width:100%;min-width:0;border:0;outline:0;background:none;padding:4px;font-size:16px} .card ::placeholder{color:var(--sub);opacity:1}
+ #note{display:block;min-height:76px;max-height:240px;resize:none;field-sizing:content}
+ .save{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+ #save{flex:none;min-height:40px;padding:0 20px;border:0;border-radius:99px;background:var(--text);color:var(--bg);font-weight:600} #save:disabled{opacity:.4;cursor:default}
+ #noteMsg{min-height:18px;margin:8px 4px 0;color:var(--sub);font-size:13px}
+ summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:-10px 0;font-weight:600;list-style:none} summary::-webkit-details-marker{display:none}
+ summary::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s} details[open] summary::after{transform:rotate(225deg)}
+ details ul{padding-top:18px}
+ #view{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden;background:var(--stage)}
  #view canvas{display:block}
- h1{font-size:16px;margin:0 0 10px}
- #bar>label{display:inline-flex;align-items:center;gap:6px;min-height:30px}
- h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7785;margin:12px 0 6px}
- .seg{display:flex;border:1px solid #c9d1d9;border-radius:8px;overflow:hidden;margin:6px 0}
- .seg label{flex:1;text-align:center;padding:6px 0;cursor:pointer}
- .seg input{display:none}
- .seg label:has(input:checked){background:#1d6b3a;color:#fff}
- #stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
- .st{background:#f3f6f9;border-radius:8px;padding:7px 9px}
- .st b{display:block;font-size:20px;color:#1d6b3a}
- .st span{color:#6b7785;font-size:11px}
- #info{line-height:1.55;color:#3e4c59}
- ul{margin:4px 0;padding-left:18px;line-height:1.5}
- li.cao::marker{color:#d64545} li.tb::marker{color:#e09b18} li.thap::marker{color:#3e8ed0}
- details{margin-top:6px} summary{cursor:pointer;font-weight:600}
- #noteBox textarea,#noteBox input{width:100%;box-sizing:border-box;border:1px solid #c9d1d9;border-radius:8px;padding:8px;font:inherit;color:inherit}
- #noteBox textarea{min-height:84px;resize:vertical}
- .save{display:flex;gap:6px;margin-top:6px}
- .save button{flex:none;min-height:38px;padding:0 18px;border:0;border-radius:8px;background:#1d6b3a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
- .save button:disabled{background:#c9d1d9;color:#52606d;cursor:default}
- #noteMsg{min-height:18px;margin-top:4px;color:#52606d;font-size:12px}
- #hint{position:absolute;bottom:14px;right:16px;color:#52606d;background:#fff9;padding:4px 8px;border-radius:6px}
- @media (max-width:950px){#ui{width:290px} #list{width:140px}}
- @media (max-width:700px) and (orientation:portrait){body{flex-direction:column} #view{order:-1} #ui{width:auto;height:calc(40% - 58px)}
-  #list{display:flex;width:auto;height:58px;padding:0 10px;border:0;border-top:1px solid #e4e8ec}
-  #list div{display:flex;align-items:center;gap:6px;margin-right:12px} #list h2{margin:0;white-space:nowrap}
-  #list button{width:auto;white-space:nowrap;padding:5px 12px;background:#fff;border:1px solid #c9d1d9}}
- @media (pointer:coarse){#list button{min-height:44px} .seg label{padding:11px 0} #bar>label{min-height:40px} #showB{width:20px;height:20px}
-  .save button{min-height:44px} #noteBox textarea,#noteBox input{font-size:16px}
-  #hint{top:14px;bottom:auto;left:10px;right:auto;font-size:11px}}
+ .glass{position:absolute;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);box-shadow:0 4px 24px #0000001a}
+ .seg{left:50%;bottom:16px;transform:translateX(-50%);display:flex;padding:4px;border-radius:99px;font-size:14px;font-weight:500;white-space:nowrap}
+ .seg label{position:relative;display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;color:var(--sub)}
+ .seg input{position:absolute;opacity:0;pointer-events:none}
+ .seg label:hover{color:var(--text)} .seg label:has([type=radio]:checked){background:var(--text);color:var(--bg)}
+ .seg label:has([type=checkbox]){margin-left:9px} .seg label:has([type=checkbox])::before{content:"";position:absolute;left:-5px;top:10px;bottom:10px;width:1px;background:var(--line)}
+ .seg i{width:8px;height:8px;margin-right:7px;border-radius:50%;border:1.5px solid var(--sub)} .seg :checked+i{background:#2fae57;border-color:#2fae57} .seg label:has([type=checkbox]:checked){color:var(--text)}
+ #home{top:16px;right:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
+ #hint{position:absolute;top:28px;left:20px;color:var(--sub);font-size:13px;pointer-events:none;transition:opacity .4s} #hint.off{opacity:0}
+ @media (max-width:1400px){#list{width:232px} #ui{width:340px}}
+ @media (max-width:1200px){#list{width:216px} #ui{width:330px}}
+ @media (max-width:950px){#list{width:164px;font-size:14px} #ui{width:270px} #stats b{font-size:24px} .seg{font-size:13px;bottom:10px} .seg label{padding:0 11px}}
+ @media (max-width:700px) and (orientation:portrait){body{flex-direction:column} #view{order:-1} #ui{width:auto;height:calc(46% - 60px);border:0} #stats b{font-size:30px}
+  h1{display:none} #list{display:flex;align-items:center;width:auto;height:60px;padding:0 12px;border:0;border-block:1px solid var(--line);scrollbar-width:none}
+  #list div{display:flex;align-items:center;gap:8px;margin-right:16px} #list h3{padding:0;white-space:nowrap}
+  #list button{width:auto;white-space:nowrap;padding:0 16px;border-radius:99px;background:var(--fill)} #list button[aria-current=true]{background:var(--text);color:var(--bg)} #list [aria-current=true] .box{color:inherit;opacity:.7}}
+ @media (pointer:coarse){#list button,#save,.seg label{min-height:44px}}
+ @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<nav id="list" aria-label="Chọn vỉ"></nav>
-<div id="ui"><div id="bar"><h1>Tray hút chân không PCBA</h1>
- <div class="seg">
-  <label><input type="radio" name="mode" value="1" checked>1 tray</label>
-  <label><input type="radio" name="mode" value="2">Chồng 2 tray</label>
-  <label><input type="radio" name="mode" value="box">Đủ 1 thùng</label>
- </div>
- <label><input type="checkbox" id="showB" checked> Hiện vỉ PCBA</label>
- </div>
+<nav id="list" aria-label="Chọn vỉ"><h1>Tray hút chân không PCBA</h1></nav>
+<main id="ui">
  <h2 id="title"></h2>
  <div id="stats"></div>
- <div id="info"></div>
- <h2>Rủi ro của tray này</h2>
- <ul id="risk"></ul>
- <div id="noteBox" hidden>
-  <h2>Ghi chú rủi ro</h2>
-  <textarea id="note" maxlength="2000" aria-label="Ghi chú rủi ro" placeholder="Ghi rủi ro bạn thấy ở tray này…" disabled></textarea>
-  <div class="save"><input id="who" maxlength="60" aria-label="Tên người ghi" placeholder="Tên (không bắt buộc)"><button id="save" disabled>Lưu</button></div>
+ <section><h2 class="sec">Rủi ro của tray này</h2><ul id="risk"></ul></section>
+ <section id="noteBox" hidden>
+  <h2 class="sec">Ghi chú rủi ro</h2>
+  <div class="card"><textarea id="note" maxlength="2000" aria-label="Ghi chú rủi ro" placeholder="Bạn thấy rủi ro gì ở tray này?" disabled></textarea>
+  <div class="save"><input id="who" maxlength="60" aria-label="Tên người ghi" placeholder="Tên (không bắt buộc)"><button id="save" disabled>Lưu</button></div></div>
   <div id="noteMsg" role="status">Đang tải ghi chú…</div>
- </div>
+ </section>
+ <section><h2 class="sec">Thông số</h2><dl id="info"></dl></section>
  <details><summary>Rủi ro chung (mọi tray)</summary><ul>
   <li class="cao">ESD: tấm phải là vật liệu dẫn/tán điện (điện trở bề mặt 10⁴–10⁹ Ω), đo kiểm từng lô.</li>
   <li class="tb">Tấm 1.5 mm mỏng đi ở góc hốc sâu và đỉnh trụ; kiểm độ dày thực tế sau hút.</li>
@@ -345,9 +355,15 @@ HTML = r"""<!DOCTYPE html>
   <li>Chọn thùng theo chiều cao chồng thật (xem mục rủi ro từng tray) để không thừa/thiếu chỗ.</li>
   <li>Làm 1 mẫu hút thử, chồng đủ 1 thùng, đo khe hở và độ dày trước khi đặt khuôn hàng loạt.</li>
  </ul></details>
-</div>
-<div id="view"><div id="hint">Kéo chuột trái: xoay · chuột phải: di chuyển · lăn chuột: zoom</div>
- <button id="home" title="Góc nhìn ban đầu" aria-label="Góc nhìn ban đầu">⟲</button></div>
+</main>
+<div id="view"><div id="hint">Kéo để xoay · chuột phải để di chuyển · lăn để zoom</div>
+ <button id="home" class="glass" title="Góc nhìn ban đầu" aria-label="Góc nhìn ban đầu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+ <div class="seg glass">
+  <label><input type="radio" name="mode" value="1" checked>1 tray</label>
+  <label><input type="radio" name="mode" value="2">Chồng 2 tray</label>
+  <label><input type="radio" name="mode" value="box">Đủ 1 thùng</label>
+  <label><input type="checkbox" id="showB" checked><i></i>Hiện vỉ</label>
+ </div></div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -356,7 +372,7 @@ const {W, D, T, zl, pcb} = DATA;
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(devicePixelRatio);
 const view = document.getElementById('view'); view.prepend(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f2);
+const scene = new THREE.Scene(); scene.background = new THREE.Color();
 const cam = new THREE.PerspectiveCamera(40, 1, 1, 5000);
 cam.up.set(0,0,1); cam.position.set(-150,-520,420);
 const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.set(0,0,10);
@@ -365,6 +381,9 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-300,-40
 const trayMat = new THREE.MeshStandardMaterial({color:0x26292d, roughness:.55, flatShading:true, side:THREE.DoubleSide});
 const pcbMat = new THREE.MeshStandardMaterial({color:0x1f8a3d, roughness:.6});
 const compMat = new THREE.MeshStandardMaterial({color:0x6fa8dc, transparent:true, opacity:.35});
+const dark = matchMedia('(prefers-color-scheme:dark)');
+const paint = () => { scene.background.set(dark.matches ? 0x0d0d0f : 0xf5f5f7); trayMat.color.set(dark.matches ? 0x5b6068 : 0x26292d); };   // black tray needs a lighter grey on black
+dark.onchange = paint; paint();
 const root = new THREE.Group(); root.position.set(-W/2, -D/2, 0); scene.add(root);
 
 function trayGroup(d){
@@ -401,6 +420,10 @@ function fit(){                // keep the viewing angle, back off until all 8 c
   ctl.target.set(0, 0, size[2]/2);
   cam.position.copy(ctl.target).addScaledVector(dir, dist*1.06);
 }
+function label(d){              // name, then "(H-220)" in grey, never broken at the hyphen
+  const [name, box] = d.name.split(' ('), s = document.createElement('span');
+  s.className = 'box'; s.textContent = '(' + box; return [name + ' ', s];
+}
 function show(){
   root.clear();
   const d = DATA.trays[cur], mode = document.querySelector('input[name=mode]:checked').value;
@@ -423,18 +446,17 @@ function show(){
     if(on) b.scrollIntoView({block:'nearest', inline:'center'});
   }
   history.replaceState(null, '', '#' + encodeURIComponent(d.key));   // link opens this board
-  document.getElementById('title').textContent = d.name;
-  document.getElementById('stats').innerHTML = [
-    [d.n, `vỉ/tray (${d.nx}x${d.ny})`], [d.perBox, `tray/thùng H-${d.box}`],
-    [d.perBox*d.n, 'vỉ/thùng'], [d.P, 'mm bước chồng']
-  ].map(([v,t]) => `<div class="st"><b>${v}</b><span>${t}</span></div>`).join('');
-  document.getElementById('info').innerHTML =
-    `Tray ${W}x${D}, cao ${d.height} mm (tính cả trụ) · dày ${T} mm<br>` +
-    `Bước chồng = H ${d.H} + 28 · khe hở thật tới tray trên ${d.clear} mm<br>` +
-    `Chồng ${d.perBox} tray cao ${(d.box - d.free).toFixed(1)} mm · dư ${d.free} mm tới nắp thùng`;
+  document.getElementById('title').replaceChildren(...label(d));
+  document.getElementById('stats').innerHTML = [[d.n, `vỉ/tray (${d.nx}×${d.ny})`], [d.perBox, 'tray/thùng'], [d.perBox*d.n, 'vỉ/thùng']]
+    .map(([v,t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
+  document.getElementById('info').innerHTML = [
+    ['Tray', `${W} × ${D} mm`], ['Cao, tính cả trụ', `${d.height} mm`], ['Độ dày tấm', `${T} mm`],
+    ['Bước chồng (H + 28)', `${d.H} + 28 = ${d.P} mm`], ['Khe hở tới tray trên', `${d.clear} mm`],
+    [`Chồng ${d.perBox} tray`, `${(d.box - d.free).toFixed(1)} mm`], ['Thùng', `H-${d.box}`], ['Dư tới nắp thùng', `${d.free} mm`]
+  ].map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   document.getElementById('risk').innerHTML = d.risks.length
     ? d.risks.map(([lv,t]) => `<li class="${lv}">${t}</li>`).join('')
-    : '<li class="thap">Không thấy rủi ro riêng; xem rủi ro chung bên dưới.</li>';
+    : '<li>Không thấy rủi ro riêng; xem rủi ro chung bên dưới.</li>';
   showNote();
 }
 // Shared notes, stored by the Apps Script web app notes.gs. Empty URL = section hidden.
@@ -477,16 +499,17 @@ if(NOTES_URL){
 }
 const brand = d => d.name.split(' ')[0];
 for(const br of new Set(DATA.trays.map(brand))){
-  const g = document.createElement('div'), h = document.createElement('h2'); h.textContent = br; g.append(h);
+  const g = document.createElement('div'), h = document.createElement('h3'); h.textContent = br; g.append(h);
   DATA.trays.forEach((d,i) => {
     if(brand(d) !== br) return;
-    const b = document.createElement('button'); b.value = i; b.textContent = d.name.replace('(H-', '(H\u2011');   // no line break inside (H-220)
+    const b = document.createElement('button'); b.value = i; b.append(...label(d));
     b.onclick = () => { cur = i; show(); fit(); }; g.append(b);
   });
   $('list').append(g);
 }
 document.getElementById('home').onclick = () => { ctl.target.set(0,0,10); cam.position.set(-150,-520,420); fit(); };
-if(matchMedia('(pointer:coarse)').matches) document.getElementById('hint').textContent = '1 ngón: xoay · 2 ngón: zoom, di chuyển';
+if(matchMedia('(pointer:coarse)').matches) document.getElementById('hint').textContent = '1 ngón xoay · 2 ngón zoom, di chuyển';
+ctl.addEventListener('start', () => document.getElementById('hint').classList.add('off'));
 const h = DATA.trays.findIndex(d => d.key === decodeURIComponent(location.hash.slice(1)));
 if(h >= 0) cur = h;
 document.getElementById('showB').onchange = show;
@@ -494,7 +517,8 @@ document.querySelectorAll('input[name=mode]').forEach(x => x.onchange = () => { 
 show();
 new ResizeObserver(() => {     // also fires once at start
   const w = view.clientWidth, h = view.clientHeight; if(!w || !h) return;
-  cam.aspect = w/h; cam.updateProjectionMatrix(); renderer.setSize(w, h); fit();
+  const vh = h - 72;               // keep the model above the floating mode bar
+  cam.aspect = w/vh; cam.setViewOffset(w, vh, 0, 0, w, h); renderer.setSize(w, h); fit();
 }).observe(view);
 renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); });
 </script></body></html>
